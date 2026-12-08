@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
-  "name": "ScholarFlow Pro \u2014 Application Assistant",
-  "version": "2.0.0",
+  "name": "ScholarFlow Pro — Application Assistant",
+  "version": "2.1.0",
   "description": "Fill known scholarship application fields from your private profile.",
   "permissions": [
     "storage",

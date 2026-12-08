@@ -1,11 +1,32 @@
 const form=document.querySelector("#profile"), grid=document.querySelector("#fields"), status=document.querySelector("#status");
-for(const [key,label] of FIELDS){
-  const wrap=document.createElement("label"), input=document.createElement("input");
-  wrap.textContent=label; input.name=key; input.type=key==="dob"||key.endsWith("Date")||["secondaryStart","secondaryEnd"].includes(key)?"date":"text"; input.autocomplete="off"; wrap.append(input); grid.append(wrap);
+const long=new Set(["thesis","researchInterests","skills","experience","awards","leadership","researchSummary","projects","courses","employmentSummary","teachingSummary","documentNotes","documentStatus","publicSpeaking","englishTestStatus","fundingPreference"]);
+const items=[];
+function section(k){
+ if(/^ref\d/.test(k))return "Referees";
+ if(/^(secondary|wassce)/.test(k))return "School qualifications";
+ if(/^(english|language|testTaken)/.test(k))return "English and languages";
+ if(/^(university|degree|subject|cgpa|scale|classification|graduation|completion|awardDate|admission|matric|entry|finalGpa|department)/.test(k))return "University education";
+ if(/^(orcid|github|linkedin|substack|portfolio|thesis|research|skills|projects|courses)/.test(k))return "Research and portfolio";
+ if(/^(experience|awards|leadership|publicSpeaking|employment|teaching|document|preferred|funding)/.test(k))return "Experience and application notes";
+ return "Personal information";
 }
-const snapshot=()=>Object.fromEntries(FIELDS.map(([key])=>[key,form.elements.namedItem(key).value.trim()]));
-function show(profile){for(const [key] of FIELDS)form.elements.namedItem(key).value=typeof profile[key]==="string"?profile[key]:"";}
-chrome.storage.local.get("profile").then(({profile}) => show({...initialProfile, ...profile})).catch(()=>status.textContent="Profile could not load.");
-form.addEventListener("submit",async e=>{e.preventDefault();try{await chrome.storage.local.set({profile:snapshot(),profileVersion:2});status.textContent="Saved. You can now fill applications.";}catch{status.textContent="Save failed.";}});
+const sections=new Map();
+for(const [key,label] of FIELDS){
+ const group=section(key);if(!sections.has(group)){const part=document.createElement("section");part.className="profile-section";const h=document.createElement("h2");h.textContent=group;const body=document.createElement("div");body.className="grid";part.append(h,body);grid.append(part);sections.set(group,{part,body});}
+ const wrap=document.createElement("label"), input=document.createElement(long.has(key)?"textarea":"input");
+ wrap.textContent=label;input.name=key;if(input.tagName==="INPUT")input.type=key==="dob"||key.endsWith("Date")||["secondaryStart","secondaryEnd"].includes(key)?"date":"text";else input.rows=4;
+ input.autocomplete="off";wrap.append(input);sections.get(group).body.append(wrap);items.push({key,label,wrap,input,group});
+}
+const snapshot=()=>Object.fromEntries(items.map(({key,input})=>[key,input.value.trim()]));
+function refresh(){const q=document.querySelector("#filter").value.toLowerCase().trim(),missing=document.querySelector("#missing").checked;const values=snapshot();document.querySelector("#progress").textContent=Object.values(values).filter(Boolean).length+" / "+FIELDS.length+" fields populated (optional fields count too)";for(const i of items)i.wrap.hidden=(missing&&!!values[i.key])||!(i.label+" "+i.key+" "+i.group).toLowerCase().includes(q);for(const [group,{part}] of sections)part.hidden=!items.some(i=>i.group===group&&!i.wrap.hidden);}
+function show(profile){for(const {key,input} of items)input.value=typeof profile[key]==="string"?profile[key]:"";refresh();}
+document.querySelector("#filter").oninput=refresh;document.querySelector("#missing").onchange=refresh;form.addEventListener("input",refresh);
+chrome.storage.local.get("profile").then(({profile})=>show({...initialProfile,...profile})).catch(()=>status.textContent="Profile could not load.");
+form.addEventListener("submit",async e=>{e.preventDefault();try{await chrome.storage.local.set({profile:snapshot(),profileVersion:2});status.textContent="Saved locally. You can now scan applications.";}catch{status.textContent="Save failed."}});
 document.querySelector("#export").onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(snapshot(),null,2)],{type:"application/json"}));const a=document.createElement("a");a.href=url;a.download="scholarflow-profile.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
-document.querySelector("#import").onchange=async e=>{try{const parsed=JSON.parse(await e.target.files[0].text());if(!parsed||Array.isArray(parsed)||typeof parsed!=="object")throw Error();show(parsed);status.textContent="Imported into editor. Review and save.";}catch{status.textContent="Invalid profile JSON.";}};
+document.querySelector("#import").onchange=async e=>{try{const file=e.target.files[0];if(!file)return;let parsed=JSON.parse(await file.text());if(parsed&&typeof parsed==="object"&&parsed.profile&&typeof parsed.profile==="object")parsed=parsed.profile;if(!parsed||Array.isArray(parsed)||typeof parsed!=="object")throw Error();const current=snapshot(),incoming={};let changed=0,conflicts=0;for(const [key] of FIELDS){if(typeof parsed[key]!=="string"||!parsed[key].trim())continue;incoming[key]=parsed[key].trim();if(incoming[key]!==current[key]){changed++;if(current[key])conflicts++;}}
+ if(!changed){status.textContent="No new nonempty profile values found.";return;}
+ const replace=conflicts?confirm(conflicts+" existing values differ. OK: use incoming values for these fields. Cancel: fill blank fields only. Nothing is saved until you review and click Save."):true;
+ if(!replace)for(const key of Object.keys(incoming))if(current[key])delete incoming[key];
+ show({...current,...incoming});status.textContent="Imported "+Object.keys(incoming).length+" nonempty values into editor. Review, correct and Save. Existing blanks in file never erase stored details.";
+ }catch{status.textContent="Invalid profile JSON.";}finally{e.target.value="";}};

@@ -18,8 +18,8 @@ $("scan").onclick=async()=>{
    const heading=document.createElement("strong");heading.textContent=(row.context?row.context+" / ":"")+row.caption+(row.required?" *":"");
    const select=document.createElement("select");select.dataset.index=row.index;
    const none=document.createElement("option");none.value="";none.textContent="Leave untouched";select.append(none);
-   for(const [key,label] of mappings){if(!profile[key]||(row.refContext&&!/^ref\d/.test(key)))continue;const op=document.createElement("option");op.value=key;op.textContent=label;select.append(op);}
-   if(row.key&&profile[row.key])select.value=row.key;
+   for(const [key,label] of mappings){if(!profile[key]||(row.refContext&&(!/^ref\d/.test(key)||(row.ordinal&&!key.startsWith("ref"+row.ordinal))))||(row.secondary&&!row.refContext&&!/^(secondary|wassce)/.test(key)))continue;const op=document.createElement("option");op.value=key;op.textContent=label;select.append(op);}
+   if(row.key&&profile[row.key]&&!row.otherContext)select.value=row.key;
    const value=document.createElement("small");const update=()=>value.textContent=select.value?profile[select.value]:"Manual / skip";select.onchange=update;update();
    box.append(heading,select,value);$("matches").append(box);
   }
@@ -34,7 +34,7 @@ $("fill").onclick=async()=>{
   const [tab]=await chrome.tabs.query({active:true,currentWindow:true});if(tab.id!==scan.tabId||tab.url!==scan.url)throw Error("Page changed. Rescan.");
   const approved=[...$("matches").querySelectorAll("select")].filter(s=>s.value).map(s=>{const row=scan.rows.find(r=>r.index===Number(s.dataset.index));return {index:row.index,signature:row.signature,key:s.value,value:scan.profile[s.value]};});
   const [{result:r}]=await chrome.scripting.executeScript({target:{tabId:tab.id},func:inspectApplication,args:[mappings,scan.local,approved]});
-  if($("remember").checked){const local={...scan.local};for(const a of approved)local[a.signature]=a.key;await chrome.storage.local.set({learned:{...scan.learned,[scan.origin]:local}});}
+  if($("remember").checked){const local={...scan.local};for(const a of approved){const row=scan.rows.find(r=>r.index===a.index);if(row&&!row.otherContext)local[a.signature]=a.key;}await chrome.storage.local.set({learned:{...scan.learned,[scan.origin]:local}});}
   result.textContent=`${r.filled} filled · ${approved.length-r.filled} not filled. Review the portal.`;$("preview").hidden=true;scan=null;
  }catch(e){result.textContent=e.message||"Fill failed; rescan.";}
  finally{$("fill").disabled=false;}

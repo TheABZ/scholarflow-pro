@@ -12,11 +12,23 @@ const ctx=vm.createContext({document:{querySelectorAll:()=>inputs,getElementById
 for(const file of ["schema.js","pro-engine.js"])vm.runInContext(fs.readFileSync(path.join(__dirname,file),"utf8"),ctx);
 const run=s=>vm.runInContext(s,ctx);
 const r=run("inspectApplication(FIELDS, {})");
-assert.equal(r.rows.find(x=>x.index===0).key,"firstName");assert.equal(r.rows.find(x=>x.index===2).key,"");assert.equal(r.existing,1);assert.equal(inputs[0].value,"");
+assert.equal(r.rows.find(x=>x.index===0).key,"firstName");assert.equal(r.rows.find(x=>x.index===2).key,"ref1Email");assert.equal(r.existing,1);assert.equal(inputs[0].value,"");
 assert.ok(r.reviews.some(x=>x.reason==="Manual document upload"));assert.ok(r.reviews.some(x=>x.caption==="Motivation letter"));
 const sample={firstName:"Alex",nationality:"Nigerian",dob:"1996-02-20"};
-ctx.approved=r.rows.filter(x=>x.key).map(x=>({...x,value:sample[x.key]}));
+ctx.approved=r.rows.filter(x=>x.key&&sample[x.key]).map(x=>({...x,value:sample[x.key]}));
 const fill=run("inspectApplication(FIELDS, {}, approved)");assert.equal(fill.filled,3);assert.equal(inputs[0].value,"Alex");assert.equal(inputs[3].value,"NG");assert.equal(inputs[7].value,"1996-02-20");assert.equal(inputs[1].value,"Existing");assert.equal(inputs[2].value,"");
 ctx.learned={[r.rows.find(x=>x.index===6).signature]:"matric"};assert.equal(run("inspectApplication(FIELDS,learned)").rows.find(x=>x.index===6).key,"matric");
 assert.ok(Object.values(run("initialProfile")).every(value => value === ""));
 console.log("PASS: preview without writes, exact aliases, explicit approval, nationality dropdown, DOB, existing value preservation, referee context, manual uploads/essays, learned mapping and empty initial profile.");
+
+inputs.push(new Input("gpa","text","","Overall GPA"),new Input("email","email","","Email","Referee 2"),new Input("institution","text","","Institution","Secondary school"),new Input("institution","text","","Institution","Proposed programme"),new Input("date","date","","Date degree awarded"));
+const newRows=run("inspectApplication(FIELDS,{})").rows;
+assert.equal(newRows.find(x=>x.index===10).key,"cgpa");
+assert.equal(newRows.find(x=>x.index===11).key,"ref2Email");
+assert.equal(newRows.find(x=>x.index===12).key,"secondarySchool");
+assert.equal(newRows.find(x=>x.index===13).key,"");
+assert.equal(newRows.find(x=>x.index===14).key,"awardDate");
+ctx.approved=[{...newRows.find(x=>x.index===11),key:"email",value:"example@example.com"}];
+assert.equal(run("inspectApplication(FIELDS,{},approved)").filled,0);
+assert.equal(inputs[11].value,"");
+console.log("PASS: expanded aliases, numbered referee isolation, secondary school context, proposed programme caution, award-date distinction.");

@@ -1,0 +1,4 @@
+scholarflow-profile*.json
+scholarflow-pro-backup*.json
+*PRIVATE*profile*.json
+node_modules/

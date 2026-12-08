@@ -99,4 +99,33 @@ const FIELDS = [
   ["documentStatus", "Academic document status", "", []],
   ["publicSpeaking", "Public speaking", "", []]
 ];
+const ADDITIONAL_FIELDS = [
+ ["completionYear","Academic completion year","",["degree completion year","year academic requirements completed","year studies completed"]],
+ ["completionStatus","Academic study status (not award status)","",["academic study status","status of studies"]],
+ ["completionDate","Verified academic completion date","",["date academic requirements completed","date studies completed"]],
+ ["awardDate","Formal degree award / conferral date","",["degree award date","date degree awarded","date of conferral","degree conferral date"]],
+ ["universityCountry","Bachelor's institution country","",["country of previous institution","country of awarding institution","country of undergraduate university"]],
+ ["department","Previous academic department","",["department of previous study","undergraduate department"]],
+ ["degreeDuration","Degree duration (years)","",["duration of previous degree years","degree duration in years","undergraduate duration years"]],
+ ["secondaryYear","Secondary school completion year","",["secondary school completion year","high school graduation year"]],
+ ["englishTestStatus","English test status (manual reference)","",[]],
+ ["researchSummary","Research experience summary","",["research experience summary","summary of previous research"]],
+ ["projects","Research portfolio / project summaries","",["research project summary","computational project experience"]],
+ ["portfolio","Research portfolio URL","",["research portfolio url","portfolio website","personal website"]],
+ ["courses","Relevant coursework","",["relevant coursework","relevant academic courses"]],
+ ["thesisSupervisor","Undergraduate thesis supervisor","",["undergraduate thesis supervisor","bachelor thesis supervisor"]],
+ ["employmentSummary","Employment summary (manual reference)","",[]],
+ ["teachingSummary","Teaching experience summary","",["teaching experience summary"]],
+ ["preferredStudyLevel","Preferred degree level (manual reference)","",[]],
+ ["fundingPreference","Funding preference (manual reference)","",[]],
+ ["documentNotes","Document and verification notes (manual reference)","",[]]
+];
+FIELDS.push(...ADDITIONAL_FIELDS);
+const EXTRA_ALIASES = {"firstName":["given names first name","first given name"],"lastName":["family surname","surname family name"],"email":["contact email","e mail address","personal email address"],"phone":["contact telephone number","contact number","telephone number","mobile telephone"],"dob":["birthdate","birth date dd mm yyyy"],"nationality":["nationality citizenship"],"country":["current country of residence"],"university":["name of awarding university","institution attended","undergraduate university"],"degree":["name of qualification","qualification obtained","degree awarded title","name of degree"],"subject":["programme of study completed","academic discipline","major subject","subject area"],"cgpa":["gpa","overall gpa","overall cgpa","cumulative average gpa"],"scale":["maximum grade point average","gpa out of","maximum cgpa","gpa grading scale"],"classification":["class of degree","degree honours classification","class of honours","degree result classification"],"secondarySchool":["name of secondary school","name of high school"],"englishMoi":["language of tuition","language of teaching","language of previous degree"],"englishQualification":["english language evidence","english qualification held"],"orcid":["orcid identifier","orcid number"],"github":["github link"],"linkedin":["linkedin link"],"thesis":["dissertation title","research project title completed"],"researchInterests":["research areas of interest","research interests summary"],"skills":["technical competencies","programming languages and tools"],"experience":["professional experience summary","work experience summary"],"awards":["awards and honours","awards and recognition"],"leadership":["leadership and volunteering summary"]};
+for (const row of FIELDS) row[3].push(...(EXTRA_ALIASES[row[0]] || []));
+// The older graduation field is intentionally distinct from academic completion and conferral.
+const graduationField=FIELDS.find(f=>f[0]==="graduation");
+graduationField[3]=graduationField[3].filter(a=>a!=="year of completion");
+const dateField=FIELDS.find(f=>f[0]==="graduationDate");
+dateField[3]=dateField[3].filter(a=>a!=="degree completion date");
 const initialProfile = Object.fromEntries(FIELDS.map(([key,label,value])=>[key,value]));

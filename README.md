@@ -33,3 +33,11 @@ Contributions are welcome. For a missed field, open an issue with the field labe
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+## Version 2.1: profile and matching upgrade
+
+The master profile now has grouped sections, search, a populated-field counter, a missing-fields filter and multiline research/experience fields. Import accepts a plain profile JSON or a full backup's profile object. Import merges nonempty known fields; when values conflict, choose incoming values or fill blanks only. Nothing is saved until you review and click Save. Unknown or blank incoming fields do not erase saved details.
+
+The scanner recognizes additional common academic field labels, numbered referee fieldsets, secondary-school fieldsets and selected dropdown variants. Ambiguous fields remain manual or require review. It does not automatically fill passwords, IDs, essays, declarations, uploads or submit forms. Custom widgets, iframes, institution-specific eligibility and dynamic forms remain limitations. Formal degree award and academic completion are distinct; do not substitute one for the other. The public profile defaults remain blank. Never commit exported personal JSON or full dashboard backups. Back up your browser profile before reloading; update the existing unpacked folder in place to retain extension storage where possible.
+
+Run `node test-pro.cjs` for mock-DOM regression tests. Browser interaction on real application sites is a separate manual verification step.
