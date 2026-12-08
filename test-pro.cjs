@@ -32,3 +32,10 @@ ctx.approved=[{...newRows.find(x=>x.index===11),key:"email",value:"example@examp
 assert.equal(run("inspectApplication(FIELDS,{},approved)").filled,0);
 assert.equal(inputs[11].value,"");
 console.log("PASS: expanded aliases, numbered referee isolation, secondary school context, proposed programme caution, award-date distinction.");
+
+const a=run('mergeProfile({ref1Name:"Alex",ref1Email:"alex@example.com",ref1Phone:"123",cgpa:"3.2"},{ref1Name:"Taylor",ref1Email:"taylor@example.com",cgpa:"",subject:"Physics"},true)');
+assert.equal(a.ref1Name,"Taylor");assert.equal(a.ref1Phone,"");assert.equal(a.cgpa,"3.2");assert.equal(a.subject,"Physics");
+const b=run('mergeProfile({ref1Name:"Alex",ref1Email:"alex@example.com"},{ref1Name:"Taylor",ref1Phone:"999",subject:"Physics"},false)');
+assert.equal(b.ref1Name,"Alex");assert.equal(b.ref1Phone,undefined);assert.equal(b.subject,"Physics");
+assert.equal(run('mergeProfile({ref1Name:"Alex"},{ref1Name:"Alex",ref1Email:"alex@example.com"},false)').ref1Email,"alex@example.com");
+console.log("PASS: private import merge preserves existing fields and separates referee identities.");

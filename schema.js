@@ -128,4 +128,26 @@ const graduationField=FIELDS.find(f=>f[0]==="graduation");
 graduationField[3]=graduationField[3].filter(a=>a!=="year of completion");
 const dateField=FIELDS.find(f=>f[0]==="graduationDate");
 dateField[3]=dateField[3].filter(a=>a!=="degree completion date");
+FIELDS.find(f=>f[0]==="ref5Email")[3].push("referee 5 email","fifth referee email");
+FIELDS.find(f=>f[0]==="ref5Phone")[3].push("referee 5 phone","fifth referee phone");
 const initialProfile = Object.fromEntries(FIELDS.map(([key,label,value])=>[key,value]));
+
+/** Merge only known strings; never combine details of different referee identities. */
+function mergeProfile(current,incoming,replace){
+ const next={...current};const handled=new Set();
+ const clean=v=>typeof v==="string"?v.trim():"";
+ const identity=v=>clean(v).toLowerCase().replace(/\s+/g," ");
+ for(let n=1;n<=5;n++){
+  const prefix="ref"+n, keys=FIELDS.map(f=>f[0]).filter(k=>k.startsWith(prefix));
+  for(const k of keys)handled.add(k);
+  if(!keys.some(k=>clean(incoming[k])))continue;
+  const oldName=identity(current[prefix+"Name"]),newName=identity(incoming[prefix+"Name"]);
+  const oldAny=keys.some(k=>clean(current[k]));
+  if(oldAny&&(!newName||newName!==oldName)){
+   if(!replace||!newName)continue;
+   for(const k of keys)next[k]=clean(incoming[k]); // clear contact details tied to old person
+  }else for(const k of keys)if(clean(incoming[k])&&(replace||!clean(current[k])))next[k]=clean(incoming[k]);
+ }
+ for(const [k] of FIELDS)if(!handled.has(k)&&clean(incoming[k])&&(replace||!clean(current[k])))next[k]=clean(incoming[k]);
+ return next;
+}
